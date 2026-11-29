@@ -562,9 +562,9 @@ try {
     const nojs = await browser.newContext({ javaScriptEnabled: false }),
       nojsPage = await nojs.newPage()
     await nojsPage.goto(origin + '/')
-    assert.ok(await nojsPage.getByRole('heading', { name: 'Nozoki 摸鱼看板' }).count())
+    assert.ok(await nojsPage.getByText('请启用 JavaScript 查看实时看板。').isVisible())
     await nojs.close()
-    report.browser.push('JavaScript disabled SSR dashboard remains available')
+    report.browser.push('static homepage explains the JavaScript requirement')
     await page.goto(origin + '/?fixture=edge&role=admin')
     await settle(page)
     assert.equal(await page.locator('[data-module]').count(), 7)

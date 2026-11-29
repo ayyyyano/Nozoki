@@ -164,13 +164,14 @@ try {
       sharedViewsReadable: true,
     })
   }
-  const ssr = await mf.dispatchFetch('http://localhost/'),
-    html = await ssr.text()
-  assert.equal(ssr.status, 200)
+  const shell = await mf.dispatchFetch('http://localhost/'),
+    html = await shell.text()
+  assert.equal(shell.status, 200)
+  assert.equal(html, await readFile('.output/public/index.html', 'utf8'))
   assert.ok(html.includes('Nozoki'))
   for (const marker of ['PRIVATE_STATE', 'PUBLIC_DEVICE', '开发预览', 'http-source'])
     assert.ok(!html.includes(marker))
-  report.checks.push({ request: '/', status: 200, ssr: true, fixturesAbsent: true })
+  report.checks.push({ request: '/', status: 200, staticShell: true, fixturesAbsent: true })
   for (const [path, method] of [
     ['/api/admin/config', 'PUT'],
     ['/api/dashboard', 'POST'],

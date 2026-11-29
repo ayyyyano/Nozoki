@@ -1,3 +1,5 @@
+import { DOCUMENT_SECURITY_HEADERS } from './shared/contracts/http-security'
+
 const projectRoot = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(
   /^\/([A-Za-z]:)/,
   '$1',
@@ -19,7 +21,25 @@ export default defineNuxtConfig({
     buildDir: nodeDeployment
       ? 'node_modules/.cache/nuxt/node-production'
       : 'node_modules/.cache/nuxt/production',
-    ...(nodeDeployment ? {} : { nitro: { entry: projectRoot + 'server/worker-entry.ts' } }),
+    ...(nodeDeployment
+      ? {}
+      : {
+          // Workers Static Assets serves the shell before starting the Worker. Private dashboard
+          // data is fetched by the browser from the existing no-store endpoint.
+          routeRules: {
+            '/': { ssr: false, prerender: true, headers: { ...DOCUMENT_SECURITY_HEADERS } },
+          },
+          nitro: {
+            entry: projectRoot + 'server/worker-entry.ts',
+            prerender: { failOnError: true },
+            hooks: {
+              'prerender:config'(config) {
+                // The build-time renderer runs in Node and needs Nitro's prerender entry.
+                delete config.entry
+              },
+            },
+          },
+        }),
   },
   $development: {
     nitro: {

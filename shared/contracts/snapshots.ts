@@ -246,7 +246,7 @@ export const DataSchemas = {
       .max(400),
   }),
 } satisfies Record<ModuleId, z.ZodType>
-export function snapshotSchema(id: ModuleId) {
+function createSnapshotSchema(id: ModuleId) {
   return z.strictObject({
     status: z.enum(['ok', 'stale', 'error', 'unconfigured', 'unsupported', 'offline']),
     data: DataSchemas[id].nullable(),
@@ -265,4 +265,13 @@ export function snapshotSchema(id: ModuleId) {
       })
       .optional(),
   })
+}
+
+const snapshotSchemas = new Map<ModuleId, ReturnType<typeof createSnapshotSchema>>()
+export function snapshotSchema(id: ModuleId) {
+  const schema = snapshotSchemas.get(id)
+  if (schema) return schema
+  const created = createSnapshotSchema(id)
+  snapshotSchemas.set(id, created)
+  return created
 }

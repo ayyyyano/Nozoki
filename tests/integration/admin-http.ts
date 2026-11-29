@@ -657,12 +657,13 @@ try {
       const noJs = await browser.newContext({ javaScriptEnabled: false }),
         plain = await noJs.newPage()
       await plain.goto(origin)
-      assert.ok((await plain.locator('[data-module]').count()) > 0)
+      assert.ok(await plain.getByText('请启用 JavaScript 查看实时看板。').isVisible())
+      assert.equal(await plain.locator('[data-module]').count(), 0)
       assert.equal(await plain.locator('.dx-transition').count(), 0)
       assert.equal(await plain.getByText('PRIVATE_LINK_MARKER').count(), 0)
       await noJs.close()
       await guestContext.close()
-      report.browser.push('guest SSR/frontend config, theme, wallpaper, mobile, no-JS')
+      report.browser.push('guest frontend config, theme, wallpaper, mobile, no-JS notice')
     },
   )
   await checks(

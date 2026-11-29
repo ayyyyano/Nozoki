@@ -4,7 +4,11 @@ const shared = useSharedDashboard()
 const { data: dashboard } = await useFetch<
   | import('../shared/contracts/public-dashboard').PublicDashboard
   | import('../shared/contracts/public-dashboard').AdminDashboard
->('/api/dashboard', { key: 'dashboard', onResponseError() {} })
+>('/api/dashboard', {
+  key: 'dashboard',
+  ...(import.meta.client ? { retry: 1, retryDelay: 300, timeout: 5000 } : {}),
+  onResponseError() {},
+})
 shared.value = dashboard.value?.contractVersion === 1 ? dashboard.value : null
 watch(dashboard, (value) => {
   shared.value = value?.contractVersion === 1 ? value : null

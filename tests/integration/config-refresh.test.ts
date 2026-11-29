@@ -91,6 +91,15 @@ test(
       await mf.dispose()
     })
     await mf.ready
+    // The empty database cannot serve dashboard data, but it must not affect the homepage.
+    const shell = await mf.dispatchFetch(origin + '/')
+    assert.equal(shell.status, 200)
+    assert.equal(shell.headers.get('x-frame-options'), 'DENY')
+    assert.ok(shell.headers.get('etag'), 'asset routing must serve the homepage')
+    const html = await shell.text()
+    assert.equal(html, await readFile('.output/public/index.html', 'utf8'))
+    assert.match(html, /请启用 JavaScript 查看实时看板/)
+    assert.equal((await mf.dispatchFetch(origin + '/api/dashboard')).status, 503)
     const db = await mf.getD1Database('DB')
     for (const file of (await readdir('migrations')).filter((f) => f.endsWith('.sql')).sort())
       await db.batch(
@@ -225,8 +234,16 @@ test(
         home.on('pageerror', (e) => errors.push(e.message))
         admin.on('pageerror', (e) => errors.push(e.message))
         await home.clock.install()
+        let dashboardRequests = 0
+        await home.route('**/api/dashboard', (route) => {
+          dashboardRequests++
+          if (dashboardRequests === 1) return route.fulfill({ status: 503, body: 'Error 1102' })
+          return route.continue()
+        })
         await home.goto(origin + '/')
         await settle(home)
+        await expect(home.locator('#main-content h1')).toContainText('Saved without collection')
+        assert.ok(dashboardRequests >= 2)
         await admin.goto(origin + '/admin')
         await settle(admin)
         await admin
